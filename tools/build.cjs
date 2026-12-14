@@ -1,0 +1,153 @@
+const fs = require("node:fs"),
+  sharp = require("sharp"),
+  crypto = require("node:crypto");
+const out = "dist/";
+const read = (p) => fs.readFileSync(p, "utf8").replace(/^\uFEFF/, "");
+const write = (p, data) => fs.writeFileSync(out + p, data);
+const base = process.env.SITE_URL?.replace(/\/+$/, "") + "/";
+const live = /^https:\/\/[\w./-]+$/.test(base);
+const groups = [
+  "birthdays",
+  "weddings",
+  "cupcakes",
+  "pastries",
+  "custom",
+  "dessert-boxes",
+  "cakes",
+];
+const tags = {
+  birthday_cake_1: "cakes",
+  wedding_cake_1: "cakes",
+  cupcakes_1: "custom",
+  custom_cake_1: "cakes birthdays",
+  dessert_box_1: "dessert-boxes birthdays",
+};
+const escape = (s) =>
+  s
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+async function build() {
+  fs.mkdirSync(out + "images", { recursive: true });
+  const known = new Map();
+  async function convert(path) {
+    const input = fs.readFileSync(path);
+    const hash = crypto
+      .createHash("sha256")
+      .update(input)
+      .digest("hex")
+      .slice(0, 20);
+    if (known.has(hash)) return known.get(hash);
+    const full = "images/" + hash + ".webp",
+      thumb = "images/" + hash + "-small.webp";
+    const photo = sharp(input).rotate();
+    const info = await photo
+      .clone()
+      .resize({
+        width: 1440,
+        height: 1440,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .webp({ quality: 85 })
+      .toFile(out + full);
+    await photo
+      .resize({ width: 560, withoutEnlargement: true })
+      .webp({ quality: 79 })
+      .toFile(out + thumb);
+    const data = { full, thumb, width: info.width, height: info.height };
+    known.set(hash, data);
+    return data;
+  }
+  for (const f of [
+    "privacy.html",
+    "404.html",
+    "thank-you.html",
+    "script.js",
+    "order.js",
+    "style.css",
+    "config.js",
+    "favicon.svg",
+  ])
+    write(f, read(f));
+  let html = read("index.html");
+  html = html.replace(
+    /<!-- gallery-start -->[\s\S]*?<!-- gallery-end -->/,
+    "<!-- generated-gallery -->",
+  );
+  const hero = await convert("images/hero_cake.png");
+  for (const [attr, path] of html.matchAll(/src="(images\/[^"]+)"/g)) {
+    const a = await convert(path);
+    const src = html.includes('fetchpriority="high" decoding="async" ' + attr)
+      ? a.full
+      : a.thumb;
+    html = html.replace(
+      attr,
+      'src="' + src + '" width="' + a.width + '" height="' + a.height + '"',
+    );
+  }
+  const gallery = [];
+  for (const group of groups) {
+    const dir = "images/gallery/" + group + "/";
+    for (const name of fs.readdirSync(dir).sort()) {
+      if (!/\.(png|jpe?g|webp)$/i.test(name)) continue;
+      const a = await convert(dir + name);
+      const key = name.replace(/\.[^.]+$/, "");
+      const title = key
+        .replace(/[_-]+/g, " ")
+        .replace(/\b\w/g, (x) => x.toUpperCase())
+        .slice(0, 150);
+      const categories = (group + " " + (tags[key] || "")).trim();
+      const product = categories.includes("dessert-boxes")
+        ? "Dessert box"
+        : group === "cupcakes"
+          ? "Cupcakes"
+          : group === "pastries"
+            ? "Pastries"
+            : "Cake";
+      gallery.push({ ...a, title, categories, product, group });
+    }
+  }
+  write("gallery.json", JSON.stringify(gallery, null, 2));
+  const cards = gallery
+    .map(
+      (a) => `<div class="gallery-item" data-category="${a.categories}">
+    <img class="gallery-img" loading="lazy" width="${a.width}" height="${a.height}" src="${a.thumb}" alt="${escape(a.title)}">
+    <div class="gallery-overlay"><span class="gallery-cat">${escape(a.title)}</span>
+    <a class="gallery-zoom-btn" href="${a.full}" aria-label="Expand ${escape(a.title)}">⤢</a>
+    <a href="#order" class="similar" data-product="${a.product}" data-occasion="${{ birthdays: "Birthday", weddings: "Wedding" }[a.group] || ""}" data-design="${a.group} / ${escape(a.title)}">Order similar</a></div></div>`,
+    )
+    .join("\n");
+  html = html.replace("<!-- generated-gallery -->", () => cards);
+  if (!live) write("sitemap.xml", '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"/>');
+  if (live) {
+    html = html.replace(
+      "</head>",
+      `<link rel="canonical" href="${base}"><meta property="og:url" content="${base}"><meta property="og:image" content="${base + hero.full}"></head>`,
+    );
+    write(
+      "sitemap.xml",
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' +
+        base +
+        "</loc></url></urlset>",
+    );
+    write(
+      "404.html",
+      read("404.html").replace('href="./"', 'href="' + base + '"'),
+    );
+  }
+  write(
+    "robots.txt",
+    "User-agent: *\nAllow: /\n" +
+      (live ? "Sitemap: " + base + "sitemap.xml\n" : ""),
+  );
+  write("index.html", html);
+  console.log(
+    gallery.length + " gallery items, " + known.size + " distinct photographs",
+  );
+}
+build().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});
