@@ -1,0 +1,21 @@
+{
+  "name": "ayat-cakes-portfolio",
+  "version": "1.0.0",
+  "description": "",
+  "main": "script.js",
+  "scripts": {
+    "test": "playwright test",
+    "build": "node tools/build.cjs",
+    "start": "python -m http.server 8743 --bind 127.0.0.1 --directory dist"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
+    "sharp": "^0.35.6"
+  },
+  "private": true
+}
