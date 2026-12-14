@@ -272,3 +272,69 @@ for (const [time, expected] of [
     await expect(page.locator(".map-badge")).toContainText("Montréal, Québec, Canada");
   });
 }
+
+test('navigation order, contact, design and custom instructions',async({page})=>{
+  await page.setViewportSize({width:1250,height:800});
+  await open(page);
+  expect(await page.locator("section[id]").evaluateAll(nodes=>nodes.slice(0,3).map(el=>el.id))).toEqual(["home","about","featured"]);
+  await expect(page.locator("footer a[href='privacy.html']")).toHaveCount(1);
+  await expect(page.locator("a[href*='teletahaffuz'],#reviews")).toHaveCount(0);
+  expect(await page.locator('.service-sublist li').first().evaluate(el=>getComputedStyle(el,'::before').content)).toContain("✓");
+  await customer(page);
+  await expect(page.locator('#design')).toBeHidden();
+  await page.selectOption('#cakeWeight','Custom Weight');
+  await page.selectOption('#cakeFlavor','Custom Flavor');
+  await expect(page.locator('#customHint')).toBeVisible();
+  await expect(page.locator("label[for=specialInstructions]")).toHaveText("Details or Special Instructions");
+  await page.locator('.similar').first().click();
+  await page.click('#submitBtn');
+  await expect(page.locator('#design')).toBeVisible();
+  await page.click('#removeDesign');
+  await expect(page.locator('#design')).toBeHidden();
+});
+test("private feedback requires a matching order and email, no duplicates",async({page})=>{
+  const rows=[],sent=[],log=[],cache=new Map();
+  let status="Delivered";
+  const orders={getName:()=>"Orders",getParent:()=>book,getRange:key=>key==="B:B"?{createTextFinder:q=>({matchEntireCell:()=>({findNext:()=>q===id?{getRow:()=>2}:null})})}:{getDisplayValues:()=>[["",id,"",status,"","","customer@example.com"]]}};
+  const feedback={appendRow:r=>rows.push(r),getRange:()=>({createTextFinder:()=>({matchEntireCell:()=>({findNext:()=>rows.length?{offset:()=>({getValue:()=>rows[0][4]})}:null})})})};
+  const book={getId:()=>"book",getSheetByName:name=>name==="Feedback"?feedback:name==="Orders"?orders:{appendRow:r=>log.push(r)}};
+  const ctx={ContentService:{MimeType:{JSON:1},createTextOutput:s=>({setMimeType:()=>JSON.parse(s)})},
+  PropertiesService:{getScriptProperties:()=>({getProperty:()=>"book"})},
+  SpreadsheetApp:{openById:()=>book,flush:()=>{}},MailApp:{sendEmail:m=>sent.push(m)},
+  LockService:{getScriptLock:()=>({waitLock:()=>{},releaseLock:()=>{}})},CacheService:{getScriptCache:()=>({get:k=>cache.get(k),put:(k,v)=>cache.set(k,v)})}};
+  vm.runInNewContext(backend,ctx);
+  await open(page);
+  let calls=0;
+  await page.route(endpoint,route=>{
+    calls++;
+    const json=ctx.doPost({postData:{contents:route.request().postData()}});
+    return route.fulfill({headers:{"Access-Control-Allow-Origin":"*"},json});
+  });
+  await page.fill('#feedbackEmail','wrong@example.com');
+  await page.selectOption('#rating','5');
+  await page.fill('#comments','=1+1');
+  await page.click('#sendFeedback');
+  expect(calls).toBe(0);
+  await page.fill('#feedbackOrder',id);
+  await page.click('#sendFeedback');
+  await expect(page.locator('#feedbackStatus')).toContainText('Check the order');
+  expect(rows).toHaveLength(0);
+  await page.fill('#feedbackEmail','customer@example.com');
+  await page.click('#sendFeedback');
+  await expect(page.locator('#feedbackStatus')).toContainText('Thank you');
+  expect(rows[0][3]).toBe("'=1+1");
+  const p={order:id,email:'customer@example.com',comments:'again',rating:'4',key:rows[0][4]};
+  expect(ctx.feedbackRequest(p).received).toBe(true);
+  expect(ctx.feedbackRequest({...p,key:'a'.repeat(36)}).error).toBe('feedback');
+  status='Cancelled';
+  expect(ctx.feedbackRequest(p).error).toBe('feedback');
+  expect(rows).toHaveLength(1);
+  expect(sent).toHaveLength(0);
+  const event={value:status,oldValue:'Ready',range:{getSheet:()=>orders,getRow:()=>2,getColumn:()=>4,getNumRows:()=>1,getNumColumns:()=>1}};
+  ctx.notifyOrderStatus(event);ctx.notifyOrderStatus(event);
+  ctx.notifyOrderStatus({...event,range:{...event.range,getColumn:()=>5}});
+  expect(sent).toHaveLength(1);
+  expect(sent[0].to).toBe('customer@example.com');
+  expect(sent[0].body).toContain('Cancelled');
+  expect(log[0][3]).toBe('OK');
+});
