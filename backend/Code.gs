@@ -1,5 +1,5 @@
 // Paste this file into a standalone Google Apps Script project.
-const ZONE = "Asia/Karachi";
+const ZONE = "America/Toronto";
 const PRODUCTS = ["Cake", "Cupcakes", "Pastries", "Dessert box", "Other"];
 const STATES = [
   "Pending",
@@ -97,7 +97,9 @@ function setup() {
       FOLDER: folder.getId(),
     });
   }
-  console.log(SpreadsheetApp.openById(props.getProperty("BOOK")).getUrl());
+  const register = SpreadsheetApp.openById(props.getProperty("BOOK"));
+  register.setSpreadsheetTimeZone(ZONE);
+  console.log(register.getUrl());
   console.log(FormApp.openById(props.getProperty("FORM")).getEditUrl());
   console.log(DriveApp.getFolderById(props.getProperty("FOLDER")).getUrl());
   console.log(
