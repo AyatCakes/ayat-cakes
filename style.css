@@ -799,7 +799,7 @@ textarea {
 }
 
 .service-sublist li::before {
-  content: "âœ“";
+  content: "\2713";
   position: absolute;
   left: 0;
   color: var(--color-gold-dark);
@@ -1440,7 +1440,7 @@ textarea {
 }
 
 .consent-checkbox-wrapper input:checked + .checkbox-box::after {
-  content: "âœ“";
+  content: "\2713";
   color: #ffffff;
   font-size: 0.9rem;
   position: absolute;
@@ -2101,3 +2101,16 @@ button:disabled {
 }
 
 .dot{border:none;outline-offset:4px}
+
+.service-sublist li { padding-left: 1.65em; }
+.service-sublist li::before { width:1.25em; text-align:center; font-family: Arial, sans-serif; }
+.form-select { padding-inline: 10px; min-width:0; }
+#feedback { max-width: 900px; }
+#feedback .custom-order-form { width:100%; max-width:100%; }
+#feedbackStatus:not(:empty),#customHint { margin-top:12px; color:var(--color-primary); }
+#removeDesign,.real-posts a { color:var(--color-primary); text-decoration:underline; text-underline-offset:4px; }
+#removeDesign { background:none; border:0; cursor:pointer; text-align:left; padding:6px; }
+.real-posts { display:flex; flex-wrap:wrap; justify-content:center; gap:18px; margin:24px 0; }
+#contact .info-details { display:flex; flex-direction:column; gap:4px; overflow-wrap:anywhere; }
+@media(max-width:1150px){ .nav-menu {gap:12px;} .nav-link{font-size:.8rem} }
+@media(min-width:993px) and (max-width:1200px){#customOrderForm .form-grid { grid-template-columns:minmax(0,1fr) } #customOrderForm .full-width {grid-column:1/-1} }

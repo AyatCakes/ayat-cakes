@@ -13,7 +13,8 @@ The public site runs from the generated dist folder. Visitors use the bakery's t
 7. In Apps Script select **Deploy → New deployment → Select type → Web app**. Choose **Execute as Me** and **Who has access → Anyone**. This allows signed-out visitors to submit. If your organization disables anonymous deployments, consult its admin. A signed-in-only deployment will not work for public checkout.
 8. Click **Deploy**. Copy the **Web app URL** ending in **/exec**. The editor URL, deployment ID alone, Forms link and /dev test URL do not work here.
 9. Open [config.js](config.js) in the website folder. Paste that URL inside the empty quotes after endpoint. Keep the comma. This URL is public. Never paste an access token, password or API key. Optional whatsapp is digits with country code, businessProfile and menu are public HTTPS links. Blank options stay hidden.
-10. After future backend changes, save in Apps Script, then use **Deploy → Manage deployments → Edit → New version → Deploy**. Updating the original deployment keeps its URL. Updating GitHub alone will not update Apps Script.
+10. Run prepareFeedback for the Feedback sheet. For status notifications, include backend/Status.gs in the same project and run enableStatusEmails once as the bakery account. Approve the trigger permission.
+11. After future backend changes, save in Apps Script, then use **Deploy → Manage deployments → Edit → New version → Deploy**. Updating the original deployment keeps its URL. Updating GitHub alone will not update Apps Script.
 
 ## 2. Preview and QA
 
@@ -32,7 +33,7 @@ Open http://127.0.0.1:8743/ and stop the preview with Ctrl+C. Stop it before run
 1. Use a signed-out browser session, a small non-sensitive image and a second inbox you control. Submit a pickup marked TEST. Check the request number. A request is pending until the bakery accepts it.
 2. Check Orders for one matching row, Forms → Responses for one copy and Drive for the image. Confirm the folder isn't shared publicly. Check Email Logs for the Google Form, Owner and Customer results. OK means the service call succeeded. Verify both inboxes and spam folders yourself, including that only the owner's email has the attachment.
 3. After a minute, test delivery with an address and no image. Test invalid fields, a past date and an oversized file. Confirm invalid orders produce no rows.
-4. If the network fails, retry unchanged in the same tab. The same key avoids a second row for an unchanged retry. Check Orders before resubmitting after a reload. A FAILED log needs manual follow-up. Duplicate retries do not replay email. The status dropdown does not automatically send emails.
+4. If the network fails, retry unchanged in the same tab. The same key avoids a second row for an unchanged retry. Check Orders before resubmitting after a reload. A FAILED log needs manual follow-up. Duplicate retries do not replay email. Change one Status dropdown at a time in Orders column D to email the customer automatically. Bulk edits are ignored. Check Email Logs for errors. Feedback is private and requires the order ID plus matching email. Each eligible non-cancelled order can receive one submission.
 5. If checkout is unavailable, check config.js and rebuild. For access errors check the deployment URL, public access and Apps Script **Executions**. Check the exact blocked host in any security alert. Keep web protection enabled. A missing or unreadable response must never be interpreted as success.
 
 ## 3. Publish on GitHub Pages

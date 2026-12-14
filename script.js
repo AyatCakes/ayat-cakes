@@ -259,48 +259,4 @@ document.addEventListener("DOMContentLoaded", () => {
     if (e.key === "ArrowRight") navigateLightbox(1);
   });
 
-  /* ==========================================================================
-       6. Testimonial Slider / Auto-Rotator
-       ========================================================================== */
-  const testimonialTrack = document.getElementById("testimonialTrack");
-  const slides = document.querySelectorAll(".testimonial-slide");
-  const dots = document.querySelectorAll(".dot");
-  let sliderIndex = 0;
-  let autoPlayInterval;
-
-  function moveSlider(index) {
-    sliderIndex = index;
-    testimonialTrack.style.transform = `translateX(-${sliderIndex * 100}%)`;
-
-    dots.forEach((dot) => dot.classList.remove("active"));
-    dots[sliderIndex].classList.add("active");
-  }
-
-  function nextSlide() {
-    let newIndex = sliderIndex + 1;
-    if (newIndex >= slides.length) {
-      newIndex = 0;
-    }
-    moveSlider(newIndex);
-  }
-
-  function startAutoPlay() {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    autoPlayInterval = setInterval(nextSlide, 5000); // changes slides every 5s
-  }
-
-  function stopAutoPlay() {
-    clearInterval(autoPlayInterval);
-  }
-
-  dots.forEach((dot) => {
-    dot.addEventListener("click", () => {
-      stopAutoPlay();
-      const targetIndex = parseInt(dot.getAttribute("data-index"), 10);
-      moveSlider(targetIndex);
-      startAutoPlay();
-    });
-  });
-
-  startAutoPlay();
 });

@@ -21,6 +21,47 @@
     link("whats", "https://wa.me/" + config.whatsapp);
   link("menuLink", config.menu);
   link("profileLink", config.businessProfile);
+  const feedback = byId("feedbackForm");
+  const send = byId("sendFeedback");
+  const resultText = byId("feedbackStatus");
+  send.disabled = !ready;
+  if (!ready) resultText.textContent = "Online feedback is unavailable. Please email ayatcakes@gmail.com.";
+  let feedbackKey;
+  feedback.addEventListener("input", () => { feedbackKey = null; });
+  feedback.onsubmit = async (e) => {
+    e.preventDefault();
+    if (!ready || send.disabled) return;
+    const data = Object.fromEntries(new FormData(feedback));
+    if (!data.comments.trim()) {
+      resultText.textContent = "Please write a comment.";
+      return;
+    }
+    feedbackKey ??= crypto.randomUUID();
+    const controls = [...feedback.elements];
+    controls.forEach(c => c.disabled = true);
+    resultText.textContent = "Checking your order…";
+    try {
+      const response = await fetch(config.endpoint, {
+        method: "POST",
+        body: JSON.stringify({...data, kind:"feedback", key:feedbackKey}),
+        signal: AbortSignal.timeout(45000)
+      });
+      const result = await response.json();
+      if (response.ok && result.received === true) {
+        feedback.reset();
+        feedbackKey = null;
+        resultText.textContent = "Thank you! Your feedback has been saved privately.";
+      } else {
+        resultText.textContent = result.error === "feedback"
+          ? "Check the order ID and matching email. Cancelled orders and repeat submissions are not eligible."
+          : "We couldn't confirm receipt. Please try again.";
+      }
+    } catch {
+      resultText.textContent = "We couldn't confirm receipt. Please try again.";
+    } finally {
+      controls.forEach(c => c.disabled = false);
+    }
+  };
   const eastern = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Toronto" });
   function updateMinimumDate() {
     // Advance the Montreal calendar day, including 23- and 25-hour days.
@@ -40,7 +81,9 @@
     .forEach((c) => (c.maxLength = c.type === "textarea" ? 1500 : 250));
   function render() {
     const cake = product.value === "Cake";
+    byId("customHint").hidden = !((cake && (byId("cakeWeight").value === "Custom Weight" || byId("cakeFlavor").value === "Custom Flavor")) || byId("occasion").value === "Other");
     for (const [id, enabled] of Object.entries({
+      design: !!byId("design").value,
       cakeWeight: cake,
       cakeFlavor: cake,
       cakeMessage: cake,
@@ -88,6 +131,7 @@
     byId("stage").focus({ preventScroll: true });
     form.scrollIntoView({ block: "start" });
   }
+  byId("removeDesign").onclick = () => { byId("design").value = ""; key = null; render(); product.focus(); };
   back.onclick = () => go(step - 1);
   form.addEventListener("input", () => {
     if (!busy) {
