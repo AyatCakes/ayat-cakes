@@ -5,7 +5,7 @@ The public site runs from the generated dist folder. Visitors use the bakery's t
 ## 1. Set up Google once
 
 1. Sign into the bakery's Google account. It will own the records and send the mail. Go to [Apps Script](https://script.google.com/home) and click **New project**. Name it **Ayat Cakes Orders**.
-2. Open **Code.gs** in the editor. Replace the default function with the complete contents of [backend/Code.gs](backend/Code.gs). Save. Set **Project Settings → Time zone** to Karachi. Use the V8 runtime.
+2. Open **Code.gs** in the editor. Replace the default function with the complete contents of [backend/Code.gs](backend/Code.gs). Save. Set **Project Settings → Time zone** to Eastern Time – Toronto (Montréal, Québec). Use the V8 runtime.
 3. Choose **setup** in the function selector and click **Run**. Review the requested Sheets, Forms, Drive and email permissions. Only grant them for your own reviewed project. Do not run doPost manually.
 4. In the execution log, bookmark the three links. They open the Orders spreadsheet, the Google Form editor and the private reference folder. Re-running setup after a completed setup prints the same links. Keep these resources restricted to bakery staff. Never give customers the spreadsheet, Drive folder or form editor links.
 5. In **Settings** in the spreadsheet, check **B1**. It starts as ayatcakes@gmail.com. Change it to the actual owner inbox if different. Share the private folder with that account only if necessary. The public contact address in HTML is separate. Check it before launch.
@@ -37,7 +37,7 @@ Open http://127.0.0.1:8743/ and stop the preview with Ctrl+C. Stop it before run
 
 ## 3. Publish on GitHub Pages
 
-1. Confirm the business spelling (site uses Ayat), contact inbox, Lahore service area, prices, claims, testimonials, social metrics, allergen policy and photo rights. Replace sample content with verified details. Revoke any previously published ImgBB key. Don't upload customer data to GitHub.
+1. Confirm the business spelling (site uses Ayat), contact inbox, Montréal service area, prices, claims, testimonials, social metrics, allergen policy and photo rights. Replace sample content with verified details. Revoke any previously published ImgBB key. Don't upload customer data to GitHub.
 2. Create an empty GitHub repository. With GitHub Desktop add the existing local repository, review files, commit to main, then publish. Alternatively connect your empty remote and push main with Git. Exclude node_modules, dist, local credentials, order exports and test results. The Pages workflow must be included.
 3. In **Settings → Pages → Build and deployment** choose **GitHub Actions**. Under **Actions** run **Bake, test and publish** again if necessary. The workflow tests changes, then deploys only dist from main. The site URL is shown in the deployment. For a custom domain or user homepage set **Settings → Secrets and variables → Actions → Variables → SITE_URL** to the exact public HTTPS base URL including the project path and trailing slash. Rerun the workflow.
 4. Repeat the signed-out checks from the live website. In Search Console verify the property and submit the generated sitemap.xml. The live build adds canonical and sharing URLs.

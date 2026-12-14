@@ -21,10 +21,15 @@
     link("whats", "https://wa.me/" + config.whatsapp);
   link("menuLink", config.menu);
   link("profileLink", config.businessProfile);
-  const tomorrow = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Asia/Karachi",
-  }).format(Date.now() + 86400000);
-  byId("deliveryDate").min = tomorrow;
+  const eastern = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Toronto" });
+  function updateMinimumDate() {
+    // Advance the Montreal calendar day, including 23- and 25-hour days.
+    const today = new Date(eastern.format(new Date()) + "T00:00:00Z");
+    today.setUTCDate(today.getUTCDate() + 1);
+    byId("deliveryDate").min = today.toISOString().slice(0, 10);
+  }
+  updateMinimumDate();
+  window.addEventListener("focus", updateMinimumDate);
   let step = 1,
     busy = false,
     key,
@@ -163,6 +168,7 @@
   form.onsubmit = async (e) => {
     e.preventDefault();
     if (busy) return;
+    updateMinimumDate();
     for (const c of controls) {
       const n = Number(c.closest("[data-step]")?.dataset.step);
       if (n && n <= step && !c.disabled && !valid(c)) {
