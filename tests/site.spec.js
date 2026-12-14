@@ -80,7 +80,7 @@ async function customer(page) {
   await page.fill("#phoneNumber", "123");
   await page.click("#submitBtn");
   await expect(page.locator("#phoneNumber:invalid")).toHaveCount(1);
-  await page.fill("#phoneNumber", "+92 300 1234567");
+  await page.fill("#phoneNumber", "+1 514 555 0123");
   await page.click("#submitBtn");
   await page.fill(
     "#deliveryDate",
@@ -258,3 +258,17 @@ test("accessibility scan", async ({ page }) => {
       .map((v) => v.id),
   ).toEqual([]);
 });
+
+for (const [time, expected] of [
+  ["2026-03-08T04:30:00Z", "2026-03-08"],
+  ["2026-11-01T04:30:00Z", "2026-11-02"],
+  ["2027-01-01T04:30:00Z", "2027-01-01"],
+]) {
+  test("Montréal date boundary " + time, async ({page}) => {
+    await page.clock.setFixedTime(new Date(time));
+    await open(page);
+    await expect(page.locator("#deliveryDate")).toHaveAttribute("min", expected);
+    await expect(page).toHaveTitle(/Montréal/);
+    await expect(page.locator(".map-badge")).toContainText("Montréal, Québec, Canada");
+  });
+}
