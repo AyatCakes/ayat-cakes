@@ -278,7 +278,7 @@ test('navigation order, contact, design and custom instructions',async({page})=>
   await open(page);
   expect(await page.locator("section[id]").evaluateAll(nodes=>nodes.slice(0,3).map(el=>el.id))).toEqual(["home","about","featured"]);
   await expect(page.locator("footer a[href='privacy.html']")).toHaveCount(1);
-  await expect(page.locator("a[href*='teletahaffuz'],#reviews")).toHaveCount(0);
+  await expect(page.locator("a[href*='teletahaffuz'],footer a[href='#reviews'],#testimonialTrack")).toHaveCount(0);
   expect(await page.locator('.service-sublist li').first().evaluate(el=>getComputedStyle(el,'::before').content)).toContain("✓");
   await customer(page);
   await expect(page.locator('#design')).toBeHidden();
@@ -322,6 +322,7 @@ test("private feedback requires a matching order and email, no duplicates",async
   await page.fill('#feedbackEmail','customer@example.com');
   await page.click('#sendFeedback');
   await expect(page.locator('#feedbackStatus')).toContainText('Thank you');
+  expect(rows[0].slice(5)).toEqual(["Pending","Private"]);
   expect(rows[0][3]).toBe("'=1+1");
   const p={order:id,email:'customer@example.com',comments:'again',rating:'4',key:rows[0][4]};
   expect(ctx.feedbackRequest(p).received).toBe(true);
@@ -337,4 +338,22 @@ test("private feedback requires a matching order and email, no duplicates",async
   expect(sent[0].to).toBe('customer@example.com');
   expect(sent[0].body).toContain('Cancelled');
   expect(log[0][3]).toBe('OK');
+});
+
+test("Only approved, opted-in reviews are public and rendered safely",async({page})=>{
+  const ctx={};
+  vm.runInNewContext(backend,ctx);
+  const row=[new Date(),id,4,"Great <b>cake</b>","secret","Approved","Yes"];
+  const orders=[[id,"","Delivered"]];
+  for(const change of [{5:"Pending"},{5:"Hidden"},{6:"Private"},{3:"test@example.com"},{2:6},{1:"missing"}])
+    expect(ctx.publicReviews([Object.assign([...row],change)],orders)).toEqual([]);
+  expect(ctx.publicReviews([row],[[id,"","Cancelled"]])).toEqual([]);
+  const reviews=ctx.publicReviews([row],orders);
+  expect(reviews).toEqual([{rating:4,comment:row[3]}]);
+  await open(page);
+  await page.route(endpoint+"?view=reviews",r=>r.fulfill({headers:{"Access-Control-Allow-Origin":"*"},json:{reviews}}));
+  await page.locator("#reviews").scrollIntoViewIfNeeded();
+  await expect(page.locator("#reviewList blockquote")).toHaveText(row[3]);
+  await expect(page.getByRole("img",{name:"4 out of 5 stars"})).toBeVisible();
+  await expect(page.locator("#publishReview")).not.toBeChecked();
 });
