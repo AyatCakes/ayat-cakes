@@ -5,11 +5,12 @@ const { AxeBuilder } = require("@axe-core/playwright");
 const endpoint = "https://script.google.com/macros/s/test/exec";
 const id = "AYAT-20261214-0001-abc123";
 const backend = fs.readFileSync("backend/Code.gs", "utf8");
-async function open(page, configured = true) {
+async function open(page, configured = true, feed = () => []) {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route("**/*", (route) => {
     const url = route.request().url();
+    if(url===endpoint+"?view=reviews") return route.fulfill({headers:{"Access-Control-Allow-Origin":"*"},json:{reviews:feed()}});
     if (url.endsWith("config.js"))
       return route.fulfill({
         contentType: "application/javascript",
@@ -350,10 +351,26 @@ test("Only approved, opted-in reviews are public and rendered safely",async({pag
   expect(ctx.publicReviews([row],[[id,"","Cancelled"]])).toEqual([]);
   const reviews=ctx.publicReviews([row],orders);
   expect(reviews).toEqual([{rating:4,comment:row[3]}]);
-  await open(page);
-  await page.route(endpoint+"?view=reviews",r=>r.fulfill({headers:{"Access-Control-Allow-Origin":"*"},json:{reviews}}));
-  await page.locator("#reviews").scrollIntoViewIfNeeded();
+  let current = [];
+  await page.clock.install();
+  await open(page,true,()=>current);
+  const hidden = async()=>{
+    await expect(page.locator("#reviews")).toBeHidden();
+    await expect(page.locator('a[href="#reviews"][hidden]')).toHaveCount(2);
+  };
+  await hidden();
+  current=reviews;
+  await page.clock.fastForward(61000);
+  await expect(page.locator("#reviews")).toBeVisible();
+  await expect(page.locator('a[href="#reviews"][hidden]')).toHaveCount(0);
+  for(const width of [375,768,1024,1101,1200,1440]){
+    await page.setViewportSize({width,height:820});
+    expect(await page.locator(".nav-container").evaluate(el=>el.scrollWidth<=el.clientWidth && [...el.querySelectorAll("a")].every(a=>!a.offsetWidth || getComputedStyle(a).whiteSpace==="nowrap"))).toBe(true);
+  }
   await expect(page.locator("#reviewList blockquote")).toHaveText(row[3]);
   await expect(page.getByRole("img",{name:"4 out of 5 stars"})).toBeVisible();
   await expect(page.locator("#publishReview")).not.toBeChecked();
+  current=[];
+  await page.clock.fastForward(61000);
+  await hidden();
 });
