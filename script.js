@@ -111,13 +111,16 @@ document.addEventListener("DOMContentLoaded", () => {
     more.hidden = count <= limit;
   }
   // Stop hidden reels and start each clip when its card comes into view.
+  const visibleFilms = new Set();
   const filmObserver = new IntersectionObserver(entries => {
     for (const {target, isIntersecting} of entries) {
-      if (!isIntersecting) target.pause();
+      if (isIntersecting) visibleFilms.add(target);
+      else visibleFilms.delete(target);
+      if (!isIntersecting || lightbox.classList.contains("active")) target.pause();
       else target.play().catch(() => {});
     }
   });
-  document.querySelectorAll(".gallery-film video").forEach(v => filmObserver.observe(v));
+  document.querySelectorAll("video").forEach(v => filmObserver.observe(v));
   more.onclick = () => {
     limit += 9;
     refresh();
@@ -188,7 +191,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const img = item.querySelector(".gallery-img");
         const catText = item.querySelector(".gallery-cat").textContent;
         activeGalleryList.push({
-          src: item.querySelector("a").getAttribute("href"),
+          video: item.querySelector("video"),
+          src: item.querySelector(".gallery-zoom-btn").getAttribute("href"),
           alt: img.getAttribute("alt"),
           caption: catText,
         });
@@ -199,6 +203,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Attach click events on expand buttons inside the gallery overlays
   galleryItems.forEach((item) => {
     const zoomBtn = item.querySelector(".gallery-zoom-btn");
+    if (item.querySelector("video")) zoomBtn.setAttribute("aria-label", "Expand video of " + item.querySelector(".gallery-cat").textContent);
     zoomBtn.addEventListener("click", (e) => {
       e.preventDefault();
       updateActiveGalleryList();
@@ -214,18 +219,42 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  let expandedFilm;
+  function clearFilm() {
+    if (!expandedFilm) return;
+    expandedFilm.pause();
+    expandedFilm.remove();
+    expandedFilm = null;
+  }
+
+  function showMedia({video, src, alt, caption}) {
+    clearFilm();
+    lightboxImg.hidden = Boolean(video);
+    if (video) {
+      expandedFilm = video.cloneNode(true);
+      expandedFilm.muted = true;
+      lightboxImg.after(expandedFilm);
+      expandedFilm.play().catch(() => {}); // Native controls remain available.
+    } else {
+      lightboxImg.src = src;
+      lightboxImg.alt = alt;
+    }
+    lightboxCaption.textContent = caption + " - Ayat Cakes Design";
+  }
+
   function openLightbox(imgObj) {
-    lightboxImg.setAttribute("src", imgObj.src);
-    lightboxImg.setAttribute("alt", imgObj.alt);
-    lightboxCaption.textContent = imgObj.caption + " - Ayat Cakes Design";
     lastFocus = document.activeElement;
+    visibleFilms.forEach(v => v.pause());
     lightbox.classList.add("active");
+    showMedia(imgObj);
     lightboxClose.focus();
     document.body.style.overflow = "hidden";
   }
 
   function closeLightbox() {
     lightbox.classList.remove("active");
+    clearFilm();
+    visibleFilms.forEach(v => v.play().catch(() => {}));
     lastFocus?.focus();
     document.body.style.overflow = "";
   }
@@ -242,10 +271,7 @@ document.addEventListener("DOMContentLoaded", () => {
       currentImageIndex = activeGalleryList.length - 1;
     }
 
-    const newTarget = activeGalleryList[currentImageIndex];
-    lightboxImg.setAttribute("src", newTarget.src);
-    lightboxImg.setAttribute("alt", newTarget.alt);
-    lightboxCaption.textContent = newTarget.caption + " - Ayat Cakes Design";
+    showMedia(activeGalleryList[currentImageIndex]);
   }
 
   lightboxClose.addEventListener("click", closeLightbox);

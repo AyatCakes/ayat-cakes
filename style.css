@@ -2151,11 +2151,50 @@ button:disabled {
 .cake-reel {width:min(100%,265px);margin:0;text-align:center}
 .cake-reel video {display:block;width:100%;height:auto;aspect-ratio:9/16;background:#41281e;border-radius:var(--radius-md);box-shadow:var(--shadow-sm);margin-bottom:12px}
 
-.gallery-film {aspect-ratio:auto;background:white;align-self:start;width:100%}
-.gallery-film video {display:block;width:100%;height:clamp(320px,52vh,490px);background:#301f1c;object-fit:contain}
+.gallery-film {aspect-ratio:auto;background:white;align-self:stretch;width:100%}
+.gallery-film video {display:block;width:100%;height:auto;aspect-ratio:4/5;background:#301f1c;object-fit:contain}
 .gallery-film .gallery-img {display:none}
 .film-details {display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:14px;font-size:.85rem}
 .film-details .gallery-cat {color:var(--color-primary);font-size:1.08rem;transform:none;max-width:100%;white-space:normal}
-.film-details .gallery-zoom-btn {position:static;justify-self:end;transform:none;opacity:1;width:34px;height:34px;background:var(--color-primary);color:white}
+.film-details .gallery-zoom-btn {position:static;justify-self:end;transform:none;opacity:1;width:44px;height:44px;background:var(--color-primary);color:white}
 .film-details a:not(.gallery-zoom-btn){color:var(--color-primary);text-decoration:underline}
 .film-details .similar {text-align:center;background:#f8eee7}
+
+/* Keep photos and reels aligned even in mixed rows. */
+.gallery-grid > .gallery-item {
+  width: 100%;
+  min-width: 0;
+  align-self: stretch;
+  aspect-ratio: auto;
+}
+.gallery-item:not(.gallery-film)::before {
+  content: "";
+  display: block;
+  aspect-ratio: 4 / 3;
+}
+.gallery-item:not(.gallery-film) .gallery-img {
+  position: absolute;
+  inset: 0;
+  object-fit: contain;
+  background: white;
+}
+.gallery-film:not(.hide) { display: flex; flex-direction: column; }
+.film-details { flex: 1; grid-template-columns: minmax(0,1fr) auto; }
+.lightbox-content video {
+  width: min(86vw, 41vh);
+  max-height: 72vh;
+  max-height: 72dvh;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+}
+.lightbox-close { z-index: 1002; }
+@media (max-width: 600px) {
+  .gallery-grid { gap: 18px; }
+  .gallery-film video { aspect-ratio: 2/3; }
+  .film-details { padding: 12px; gap: 6px; }
+  .lightbox-close { top: 4px; right: 10px; width: 44px; }
+  .lightbox-prev, .lightbox-next { padding: 0; width: 44px; height: 44px; background: #301f1cbb; border-radius: 50%; opacity: 1; }
+  .lightbox-prev { left: 4px; }
+  .lightbox-next { right: 4px; }
+  .lightbox-caption { font-size: 1rem; margin-top: 10px; }
+}
