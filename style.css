@@ -2147,3 +2147,6 @@ button:disabled {
 .watch-reel {position:absolute;bottom:10px;right:10px;z-index:3;padding:7px 13px;border-radius:24px;background:#563326;color:white;font-size:.85rem;font-weight:600}
 .watch-reel:hover,.watch-reel:focus-visible {background:#30190f;color:white}
 .gallery-item:has(.watch-reel) .gallery-overlay {padding-bottom:38px;gap:6px}
+
+.cake-reel {width:min(100%,265px);margin:0;text-align:center}
+.cake-reel video {display:block;width:100%;height:auto;aspect-ratio:9/16;background:#41281e;border-radius:var(--radius-md);box-shadow:var(--shadow-sm);margin-bottom:12px}
