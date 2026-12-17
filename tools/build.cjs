@@ -14,8 +14,17 @@ const groups = [
   "custom",
   "dessert-boxes",
   "cakes",
+  "realistic",
 ];
+const galleryVideos = {
+  "C-L7HfnBWBf": "cupcakes",
+  "DWRYmyYDsGE": "brownies",
+  "DaLahmSulmQ": "steak",
+  "DZYaBenuslc": "burger"
+};
 const instagramPosts = {
+  steak: "DaLahmSulmQ",
+  burger: "DZYaBenuslc",
   "winter-snowflakes": "Cf2ICGDO9Wk",
   "golden-fiftieth": "CblGUjoOMxD",
   "blue-ice-cream-cone": "CUEJlO1IGIi",
@@ -61,6 +70,8 @@ const instagramPosts = {
   "pearl-and-ivory-flowers": "C2anXvhOE_u"
 };
 const tags = {
+  steak: "cakes custom",
+  burger: "cakes custom",
   "blue-ice-cream-cone": "birthdays",
   "marshmallow-brownies": "brownies",
   "waffle-cone-garden": "cakes",
@@ -137,6 +148,12 @@ async function build() {
       fs.copyFileSync(file, out + file);
     }
   }
+  for (const name of Object.values(galleryVideos)) {
+    for (const ext of ["mp4","webm"]) {
+      const file = "images/" + name + "." + ext;
+      fs.copyFileSync(file, out + file);
+    }
+  }
   for (const [attr, path] of html.matchAll(/src="(images\/[^"]+)"/g)) {
     if (/\.(mp4|webm)$/i.test(path)) continue;
     const a = await convert(path);
@@ -156,7 +173,7 @@ async function build() {
       if (["birthday_cake_1.png","wedding_cake_1.png","cupcakes_1.png","custom_cake_1.png"].includes(name)) continue;
       const a = await convert(dir + name);
       const key = name.replace(/\.[^.]+$/, "");
-      const title = ({dessert_box_1:"Dessert box inspiration",pastries_1:"Pastry inspiration"})[key] || key
+      const title = ({steak:"Realistic Steak Cake",burger:"Realistic Burger Cake",dessert_box_1:"Dessert box inspiration",pastries_1:"Pastry inspiration"})[key] || key
         .replace(/[_-]+/g, " ")
         .replace(/\b\w/g, (x) => x.toUpperCase())
         .slice(0, 150);
@@ -168,19 +185,30 @@ async function build() {
           : group === "pastries"
             ? "Pastries"
             : "Cake";
-      gallery.push({ ...a, title, categories, product, group, post: instagramPosts[key] });
+      gallery.push({ ...a, title, categories, product, group, post: instagramPosts[key], video: galleryVideos[instagramPosts[key]] });
     }
   }
   gallery.sort((a,b)=>Number(!!b.post)-Number(!!a.post));
   write("gallery.json", JSON.stringify(gallery, null, 2));
   const cards = gallery
     .map(
-      (a) => `<div class="gallery-item" data-category="${a.categories}">
+      (a) => a.video ? `<div class="gallery-item gallery-film" data-category="${a.categories}">
+    <video muted autoplay loop playsinline controls preload="none" poster="${a.thumb}" aria-label="${escape(a.title)} by Ayat Cakes">
+      <source src="images/${a.video}.mp4" type="video/mp4">
+      <source src="images/${a.video}.webm" type="video/webm">
+    </video>
+    <img hidden class="gallery-img" loading="lazy" src="${a.thumb}" alt="${escape(a.title)}">
+    <div class="film-details">
+      <span class="gallery-cat">${escape(a.title)}</span>
+      <a class="gallery-zoom-btn" href="${a.full}" aria-label="Expand photo of ${escape(a.title)}">⤢</a>
+      <a href="https://www.instagram.com/javeriasajjad4/reel/${a.post}/" target="_blank" rel="noopener">Instagram ↗</a>
+      <a href="#order" class="similar" data-product="${a.product}" data-occasion="" data-design="${a.group} / ${escape(a.title)}">Order similar</a>
+    </div></div>` : `<div class="gallery-item" data-category="${a.categories}">
     <img class="gallery-img" loading="lazy" width="${a.width}" height="${a.height}" ${a.post ? 'style="object-fit:contain;background:#fff"' : ""} src="${a.thumb}" alt="${escape(a.title)}${a.post ? (["cupcakes","pastries"].includes(a.group) ? " by Ayat Cakes" : " cake by Ayat Cakes") : ""}">
     <div class="gallery-overlay"><span class="gallery-cat">${escape(a.title)}</span>
     <a class="gallery-zoom-btn" href="${a.full}" aria-label="Expand ${escape(a.title)}">⤢</a>
     <a href="#order" class="similar" data-product="${a.product}" data-occasion="${{ birthdays: "Birthday", weddings: "Wedding" }[a.group] || ""}" data-design="${a.group} / ${escape(a.title)}">Order similar</a></div>
-    ${["C-L7HfnBWBf","DWRYmyYDsGE"].includes(a.post) ? `<a class="watch-reel" href="https://www.instagram.com/javeriasajjad4/reel/${a.post}/" target="_blank" rel="noopener" aria-label="Watch ${escape(a.title)} on Instagram">▶ Watch reel</a>` : ""}</div>`,
+    </div>`,
     )
     .join("\n");
   html = html.replace("<!-- generated-gallery -->", () => cards);
