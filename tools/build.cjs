@@ -16,6 +16,32 @@ const groups = [
   "cakes",
 ];
 const instagramPosts = {
+  "winter-snowflakes": "Cf2ICGDO9Wk",
+  "golden-fiftieth": "CblGUjoOMxD",
+  "blue-ice-cream-cone": "CUEJlO1IGIi",
+  "pastel-princess": "CmdV3mFtfqv",
+  "mushroom-kingdom": "C3yrVK6tNXU",
+  "royal-crown-and-gold": "Cx0H6NhOMzo",
+  "race-track": "CuuOjP6uBYh",
+  "mermaid-tail": "Cl2gNPjN_oz",
+  "miniature-bottle": "CiAug5Tuv5T",
+  "pink-rose-cascade": "Ch4pu1TuD6L",
+  "blush-fashion-tiers": "Cg5prRktbF8",
+  "rainbow-friends": "CgsRhnFu2Jj",
+  "gold-eagle": "CgZxYE8O1cQ",
+  "pink-kitty": "CfNCFhEO_JI",
+  "perfume-and-rose": "CeOv-PlOoTC",
+  "chocolate-whiskey-drip": "Cd8YyXWuSx-",
+  "gold-leaf-wedding": "C1noSNSNjtx",
+  "blush-sugar-sails": "CvpQU29uBP1",
+  "midnight-crown": "Co0X7ZZOuom",
+  "teddy-bear-first-birthday": "Cn7VrzBuZ4U",
+  "pink-puppy-party": "CnnBBN2OIkK",
+  "tuxedo-shirt": "Ck4J9CAOsVm",
+  "butterfly-first-birthday": "CjqpTySuPIQ",
+  "wedding-cupcakes": "C-L7HfnBWBf",
+  "marshmallow-brownies": "DWRYmyYDsGE",
+
   "red-floral-drip": "Ct8AXGrNn7G",
   "gold-and-white-graduation": "Ctu9JRStNaq",
   "blush-and-gold-teddy": "CkoFP59uJOe",
@@ -35,6 +61,8 @@ const instagramPosts = {
   "pearl-and-ivory-flowers": "C2anXvhOE_u"
 };
 const tags = {
+  "blue-ice-cream-cone": "birthdays",
+  "marshmallow-brownies": "brownies",
   "waffle-cone-garden": "cakes",
   "tropical-pineapple": "cakes birthdays",
   "daisy-basket": "cakes",
@@ -102,8 +130,10 @@ async function build() {
     /<!-- gallery-start -->[\s\S]*?<!-- gallery-end -->/,
     "<!-- generated-gallery -->",
   );
-  const hero = await convert(html.match(/<img fetchpriority="high"[^>]*src="([^"]+)"/)[1]);
+  const hero = await convert("images/gallery/weddings/white-roses-and-greenery.webp");
+  for (const file of ["bridal-piping.mp4","bridal-piping.jpg","bridal-piping.webm"]) fs.copyFileSync("images/"+file,out+"images/"+file);
   for (const [attr, path] of html.matchAll(/src="(images\/[^"]+)"/g)) {
+    if (/\.(mp4|webm)$/i.test(path)) continue;
     const a = await convert(path);
     const src = html.includes('fetchpriority="high" decoding="async" ' + attr)
       ? a.full
@@ -141,10 +171,11 @@ async function build() {
   const cards = gallery
     .map(
       (a) => `<div class="gallery-item" data-category="${a.categories}">
-    <img class="gallery-img" loading="lazy" width="${a.width}" height="${a.height}" ${a.post ? 'style="object-fit:contain;background:#fff"' : ""} src="${a.thumb}" alt="${escape(a.title)}${a.post ? (a.group==="cupcakes" ? " by Ayat Cakes" : " cake by Ayat Cakes") : ""}">
+    <img class="gallery-img" loading="lazy" width="${a.width}" height="${a.height}" ${a.post ? 'style="object-fit:contain;background:#fff"' : ""} src="${a.thumb}" alt="${escape(a.title)}${a.post ? (["cupcakes","pastries"].includes(a.group) ? " by Ayat Cakes" : " cake by Ayat Cakes") : ""}">
     <div class="gallery-overlay"><span class="gallery-cat">${escape(a.title)}</span>
     <a class="gallery-zoom-btn" href="${a.full}" aria-label="Expand ${escape(a.title)}">⤢</a>
-    <a href="#order" class="similar" data-product="${a.product}" data-occasion="${{ birthdays: "Birthday", weddings: "Wedding" }[a.group] || ""}" data-design="${a.group} / ${escape(a.title)}">Order similar</a></div></div>`,
+    <a href="#order" class="similar" data-product="${a.product}" data-occasion="${{ birthdays: "Birthday", weddings: "Wedding" }[a.group] || ""}" data-design="${a.group} / ${escape(a.title)}">Order similar</a></div>
+    ${["C-L7HfnBWBf","DWRYmyYDsGE"].includes(a.post) ? `<a class="watch-reel" href="https://www.instagram.com/javeriasajjad4/reel/${a.post}/" target="_blank" rel="noopener" aria-label="Watch ${escape(a.title)} on Instagram">▶ Watch reel</a>` : ""}</div>`,
     )
     .join("\n");
   html = html.replace("<!-- generated-gallery -->", () => cards);
