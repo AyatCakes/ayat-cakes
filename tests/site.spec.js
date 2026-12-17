@@ -338,6 +338,8 @@ test("private feedback requires a matching order and email, no duplicates",async
   expect(sent).toHaveLength(1);
   expect(sent[0].to).toBe('customer@example.com');
   expect(sent[0].body).toContain('Cancelled');
+  expect(sent[0].subject).not.toContain(id);
+  expect(ctx.customerNote('Osama Test','Received',id,'Cake')).toContain('Hi Osama,');
   expect(log[0][3]).toBe('OK');
 });
 
