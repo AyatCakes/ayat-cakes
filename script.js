@@ -110,6 +110,14 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     more.hidden = count <= limit;
   }
+  // Stop hidden reels and start each clip when its card comes into view.
+  const filmObserver = new IntersectionObserver(entries => {
+    for (const {target, isIntersecting} of entries) {
+      if (!isIntersecting) target.pause();
+      else target.play().catch(() => {});
+    }
+  });
+  document.querySelectorAll(".gallery-film video").forEach(v => filmObserver.observe(v));
   more.onclick = () => {
     limit += 9;
     refresh();
