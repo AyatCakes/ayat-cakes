@@ -2139,3 +2139,11 @@ button:disabled {
   .nav-container {padding-inline:20px}
   .nav-logo {font-size:1.55rem}
 }
+
+.hero-image-wrapper {flex-direction:column}
+.hero-image.piping-film {max-width:min(100%, 34vh, 340px);height:auto;aspect-ratio:9/16;animation:none;background:#41281e}
+#piping-caption {position:relative;margin-top:1rem;color:var(--color-primary);font-size:.9rem;text-align:center}
+#piping-caption a {text-decoration:underline;text-underline-offset:3px}
+.watch-reel {position:absolute;bottom:10px;right:10px;z-index:3;padding:7px 13px;border-radius:24px;background:#563326;color:white;font-size:.85rem;font-weight:600}
+.watch-reel:hover,.watch-reel:focus-visible {background:#30190f;color:white}
+.gallery-item:has(.watch-reel) .gallery-overlay {padding-bottom:38px;gap:6px}
