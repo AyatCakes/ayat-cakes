@@ -174,6 +174,14 @@ function json(data) {
     ContentService.MimeType.JSON,
   );
 }
+function customerNote(name, message, id, details) {
+  const first = String(name || "").trim().split(/\s+/)[0];
+  const greeting = first && !/[<>@:/]/.test(first) ? "Hi " + first + "," : "Hello,";
+  return [greeting, message, "Order ID: " + id, details,
+    "If you have questions, reply to this email.",
+    "Ayat Cakes, Montréal\nayatcakes@gmail.com"].filter(Boolean).join("\n\n");
+}
+
 function doPost(e) {
   try {
     if (e.postData.length > 7100000) return json({ error: "invalid" });
@@ -274,7 +282,7 @@ function doPost(e) {
       const note = customer
         ? "We will contact you to confirm pricing and availability. Your booking is pending."
         : "Review the request in your Orders sheet.";
-      const body = title + " • " + id + "\n" + note + "\n\n" + details;
+      const body = customer ? customerNote(p.customerName, "Thank you for your request. " + note, id, details) : title + " • " + id + "\n" + note + "\n\n" + details;
       const safe = body
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
@@ -284,7 +292,7 @@ function doPost(e) {
         to: customer ? p.email : owner,
         replyTo: customer ? owner : p.email,
         name: "Ayat Cakes",
-        subject: "Ayat Cakes • " + title + " " + id,
+        subject: customer ? "We received your request – Ayat Cakes" : "Ayat Cakes • " + title + " " + id,
         body,
         htmlBody:
           '<div style="padding:24px;background:#fff6f3;color:#55332e;font:16px/1.6 Georgia"><h2>Ayat Cakes</h2>' +
@@ -382,14 +390,14 @@ function notifyOrderStatus(e) {
       Confirmed:"Your booking is confirmed.",
       Preparing:"We have started preparing your order.",
       Ready:"Your order is ready. Please follow the pickup or delivery arrangements agreed with the bakery.",
-      Delivered:"Thank you for ordering from Ayat Cakes. You can leave private feedback with your order ID and email at https://ayatcakes.github.io/ayat-cakes/#feedback",
-      Cancelled:"This order has been cancelled. If this was unexpected, please reply to this email."
+      Delivered:"Thank you for ordering from Ayat Cakes. You can share feedback with your order ID and email at https://ayatcakes.github.io/ayat-cakes/#feedback",
+      Cancelled:"This order has been cancelled. "
     }[status];
     let result = "FAILED";
     try {
       MailApp.sendEmail({to:email, name:"Ayat Cakes",replyTo:"ayatcakes@gmail.com",
-        subject:"Ayat Cakes order "+id+" – "+status,
-        body:"Order "+id+"\nStatus: "+status+"\n\n"+message+"\n\nAyat Cakes, Montréal\nayatcakes@gmail.com"});
+        subject:({Pending:"Request under review",Confirmed:"Your order is confirmed",Preparing:"We are preparing your order",Ready:"Your order is ready",Delivered:"Thank you for your order",Cancelled:"Your order was cancelled"})[status]+" – Ayat Cakes",
+        body:customerNote(row[4],message,id,"Status: "+status)});
       result = "OK";
       cache.put(key,status,120);
     } finally {
