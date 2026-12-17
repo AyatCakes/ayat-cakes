@@ -2124,3 +2124,18 @@ button:disabled {
 #moreReviews[hidden]{display:none}
 #feedbackForm .publish-choice {display:block;text-transform:none;letter-spacing:normal;font-weight:400;cursor:pointer;margin-top:1rem}
 #publishReview {width:1.1rem;height:1.1rem;accent-color:#714631;vertical-align:middle;margin-right:.4rem}
+
+#reviews[hidden], a[href="#reviews"][hidden] { display:none !important }
+.nav-container { gap:clamp(16px,2vw,32px);white-space:nowrap }
+.nav-logo,.nav-actions { flex:none }
+.nav-logo { line-height:1.2 }
+.nav-menu { align-items:center;gap:clamp(12px,1.55vw,24px) }
+.nav-link { padding-inline:0;font-size:clamp(.84rem,1.13vw,.94rem) }
+@media(max-width:1100px){
+  .nav-menu {display:none}
+  .menu-toggle {display:flex}
+}
+@media(max-width:480px){
+  .nav-container {padding-inline:20px}
+  .nav-logo {font-size:1.55rem}
+}

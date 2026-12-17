@@ -267,12 +267,16 @@ document.addEventListener("DOMContentLoaded", () => {
   const summary = document.getElementById("reviewSummary");
   const more = document.getElementById("moreReviews");
   const section = document.getElementById("reviews");
-  let data = [], limit = 6, busy = false, lastFetch = 0, watching = false;
+  let data = [], limit = 6, busy = false, lastFetch = 0;
+  const links = document.querySelectorAll('a[href="#reviews"]');
+  let initialAnchor = location.hash === "#reviews";
   function display() {
+    section.hidden = !data.length;
+    links.forEach(link => {link.hidden = section.hidden;});
     const average = data.reduce((sum,item)=>sum+item.rating,0)/data.length;
     summary.textContent = data.length
       ? average.toFixed(1)+" out of 5 · "+data.length+" published review"+(data.length===1?"":"s")
-      : "No reviews have been published yet.";
+      : "";
     list.replaceChildren();
     for (const {rating,comment} of data.slice(0,limit)) {
       const card = document.createElement("article");
@@ -303,16 +307,15 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!res.ok || !Array.isArray(body.reviews)) throw Error();
       data = body.reviews.filter(r=>r && typeof r.comment==="string" && Number.isInteger(r.rating) && r.rating>=1 && r.rating<=5);
       display();
+      if (initialAnchor && !section.hidden && location.hash === "#reviews" && window.scrollY < 10)
+        section.scrollIntoView({block:"start"});
     } catch {
-      list.replaceChildren();
-      more.hidden = true;
-      summary.textContent = "Reviews are temporarily unavailable. Please try again shortly.";
-    } finally {busy = false;}
+      data = [];
+      display();
+    } finally {busy = false; initialAnchor = false;}
   }
-  new IntersectionObserver(([entry])=>{
-    watching = entry.isIntersecting;
-    if (watching) refresh();
-  },{rootMargin:"500px"}).observe(section);
-  document.addEventListener("visibilitychange",()=>{if(watching)refresh();});
-  setInterval(()=>{if(watching)refresh();},60000);
+  // An empty section has no intersection, so poll while the tab is visible.
+  document.addEventListener("visibilitychange",refresh);
+  refresh();
+  setInterval(refresh,60000);
 })();
