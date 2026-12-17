@@ -131,7 +131,12 @@ async function build() {
     "<!-- generated-gallery -->",
   );
   const hero = await convert("images/gallery/weddings/white-roses-and-greenery.webp");
-  for (const file of ["bridal-piping.mp4","bridal-piping.jpg","bridal-piping.webm"]) fs.copyFileSync("images/"+file,out+"images/"+file);
+  for (const clip of ["bridal-piping","chocolate-drip","floral-tiers"]) {
+    for (const ext of ["mp4","jpg","webm"]) {
+      const file = "images/" + clip + "." + ext;
+      fs.copyFileSync(file, out + file);
+    }
+  }
   for (const [attr, path] of html.matchAll(/src="(images\/[^"]+)"/g)) {
     if (/\.(mp4|webm)$/i.test(path)) continue;
     const a = await convert(path);
