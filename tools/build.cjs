@@ -142,6 +142,10 @@ async function build() {
     "User-agent: *\nAllow: /\n" +
       (live ? "Sitemap: " + base + "sitemap.xml\n" : ""),
   );
+  for (const file of ["style.css","order.js","script.js"]) {
+    const hash = crypto.createHash("sha256").update(read(file)).digest("hex").slice(0,12);
+    html = html.replace('"'+file+'"', '"'+file+"?v="+hash+'"');
+  }
   write("index.html", html);
   console.log(
     gallery.length + " gallery items, " + known.size + " distinct photographs",
