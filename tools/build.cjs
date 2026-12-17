@@ -15,7 +15,33 @@ const groups = [
   "dessert-boxes",
   "cakes",
 ];
+const instagramPosts = {
+  "red-floral-drip": "Ct8AXGrNn7G",
+  "gold-and-white-graduation": "Ctu9JRStNaq",
+  "blush-and-gold-teddy": "CkoFP59uJOe",
+  "pink-butterfly-tiers": "ChYVS6bN3K3",
+  "white-roses-and-greenery": "Ce1GxmsOknJ",
+  "gold-balloon-birthday": "Cd3ok3JuC3S",
+  "sage-and-ivory-cupcakes": "CdKQdBxN6Ox",
+  "chocolate-and-fresh-berries": "CcDmanRO1zY",
+  "peach-and-pink-flowers": "CbOKTJMuUH5",
+  "chocolate-drip-and-nuts": "CUQnb_1PA1Q",
+
+  "waffle-cone-garden": "C9d4TfcNacR",
+  "tropical-pineapple": "C7kg5ZYt6VQ",
+  "daisy-basket": "C5riASUOe0g",
+  "woodland-mushroom": "C43U-PyuBVN",
+  "movie-night": "C36hdmuNyYk",
+  "pearl-and-ivory-flowers": "C2anXvhOE_u"
+};
 const tags = {
+  "waffle-cone-garden": "cakes",
+  "tropical-pineapple": "cakes birthdays",
+  "daisy-basket": "cakes",
+  "woodland-mushroom": "cakes birthdays",
+  "movie-night": "cakes birthdays",
+  "pearl-and-ivory-flowers": "cakes",
+
   birthday_cake_1: "cakes",
   wedding_cake_1: "cakes",
   cupcakes_1: "custom",
@@ -76,7 +102,7 @@ async function build() {
     /<!-- gallery-start -->[\s\S]*?<!-- gallery-end -->/,
     "<!-- generated-gallery -->",
   );
-  const hero = await convert("images/hero_cake.png");
+  const hero = await convert(html.match(/<img fetchpriority="high"[^>]*src="([^"]+)"/)[1]);
   for (const [attr, path] of html.matchAll(/src="(images\/[^"]+)"/g)) {
     const a = await convert(path);
     const src = html.includes('fetchpriority="high" decoding="async" ' + attr)
@@ -92,13 +118,14 @@ async function build() {
     const dir = "images/gallery/" + group + "/";
     for (const name of fs.readdirSync(dir).sort()) {
       if (!/\.(png|jpe?g|webp)$/i.test(name)) continue;
+      if (["birthday_cake_1.png","wedding_cake_1.png","cupcakes_1.png","custom_cake_1.png"].includes(name)) continue;
       const a = await convert(dir + name);
       const key = name.replace(/\.[^.]+$/, "");
-      const title = key
+      const title = ({dessert_box_1:"Dessert box inspiration",pastries_1:"Pastry inspiration"})[key] || key
         .replace(/[_-]+/g, " ")
         .replace(/\b\w/g, (x) => x.toUpperCase())
         .slice(0, 150);
-      const categories = (group + " " + (tags[key] || "")).trim();
+      const categories = (group + " " + (tags[key] || (["birthdays","weddings","custom"].includes(group) ? "cakes" : ""))).trim();
       const product = categories.includes("dessert-boxes")
         ? "Dessert box"
         : group === "cupcakes"
@@ -106,14 +133,15 @@ async function build() {
           : group === "pastries"
             ? "Pastries"
             : "Cake";
-      gallery.push({ ...a, title, categories, product, group });
+      gallery.push({ ...a, title, categories, product, group, post: instagramPosts[key] });
     }
   }
+  gallery.sort((a,b)=>Number(!!b.post)-Number(!!a.post));
   write("gallery.json", JSON.stringify(gallery, null, 2));
   const cards = gallery
     .map(
       (a) => `<div class="gallery-item" data-category="${a.categories}">
-    <img class="gallery-img" loading="lazy" width="${a.width}" height="${a.height}" src="${a.thumb}" alt="${escape(a.title)}">
+    <img class="gallery-img" loading="lazy" width="${a.width}" height="${a.height}" ${a.post ? 'style="object-fit:contain;background:#fff"' : ""} src="${a.thumb}" alt="${escape(a.title)}${a.post ? (a.group==="cupcakes" ? " by Ayat Cakes" : " cake by Ayat Cakes") : ""}">
     <div class="gallery-overlay"><span class="gallery-cat">${escape(a.title)}</span>
     <a class="gallery-zoom-btn" href="${a.full}" aria-label="Expand ${escape(a.title)}">⤢</a>
     <a href="#order" class="similar" data-product="${a.product}" data-occasion="${{ birthdays: "Birthday", weddings: "Wedding" }[a.group] || ""}" data-design="${a.group} / ${escape(a.title)}">Order similar</a></div></div>`,
