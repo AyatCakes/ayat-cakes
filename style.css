@@ -2114,3 +2114,13 @@ button:disabled {
 #contact .info-details { display:flex; flex-direction:column; gap:4px; overflow-wrap:anywhere; }
 @media(max-width:1150px){ .nav-menu {gap:12px;} .nav-link{font-size:.8rem} }
 @media(min-width:993px) and (max-width:1200px){#customOrderForm .form-grid { grid-template-columns:minmax(0,1fr) } #customOrderForm .full-width {grid-column:1/-1} }
+
+.reviews-section {background:#f5ede4;padding:5rem 0;text-align:center}
+#reviewList {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:1.4rem}
+#reviewList article {text-align:left;background:white;border-radius:18px;padding:2rem;overflow-wrap:anywhere}
+#reviewList blockquote {margin:1rem 0;white-space:pre-line}
+.review-stars {color:#925612;letter-spacing:.15em;font-size:1.3rem}
+.review-actions {display:flex;justify-content:center;gap:1rem;flex-wrap:wrap;margin-top:2rem}
+#moreReviews[hidden]{display:none}
+#feedbackForm .publish-choice {display:block;text-transform:none;letter-spacing:normal;font-weight:400;cursor:pointer;margin-top:1rem}
+#publishReview {width:1.1rem;height:1.1rem;accent-color:#714631;vertical-align:middle;margin-right:.4rem}

@@ -50,3 +50,6 @@ Use Orders as the authoritative register. Update Status in column D. Dashboard a
 
 References: [Web app deployments](https://developers.google.com/apps-script/guides/web), [Google Form responses](https://developers.google.com/apps-script/reference/forms/form-response), [MailApp](https://developers.google.com/apps-script/reference/mail/mail-app).
 
+
+## Customer Reviews
+Run setupReviews once after initial setup and publish the updated web app. Review comments for personal information in Feedback. F defaults to Pending. Choose Approved to publish, Hidden to withdraw. G must be Yes or Permission confirmed (only with separate permission). Only valid, non-cancelled orders qualify. Comments containing contact details, links or order IDs may be filtered. The website refreshes every minute while reviews are in view.

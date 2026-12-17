@@ -50,7 +50,7 @@
       if (response.ok && result.received === true) {
         feedback.reset();
         feedbackKey = null;
-        resultText.textContent = "Thank you! Your feedback has been saved privately.";
+        resultText.textContent = data.publish==="yes" ? "Thank you! Your review is awaiting approval." : "Thank you! Your feedback has been saved privately.";
       } else {
         resultText.textContent = result.error === "feedback"
           ? "Check the order ID and matching email. Cancelled orders and repeat submissions are not eligible."

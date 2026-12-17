@@ -260,3 +260,59 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
 });
+
+// Only the public review feed is requested. Render comments as plain text.
+(() => {
+  const list = document.getElementById("reviewList");
+  const summary = document.getElementById("reviewSummary");
+  const more = document.getElementById("moreReviews");
+  const section = document.getElementById("reviews");
+  let data = [], limit = 6, busy = false, lastFetch = 0, watching = false;
+  function display() {
+    const average = data.reduce((sum,item)=>sum+item.rating,0)/data.length;
+    summary.textContent = data.length
+      ? average.toFixed(1)+" out of 5 · "+data.length+" published review"+(data.length===1?"":"s")
+      : "No reviews have been published yet.";
+    list.replaceChildren();
+    for (const {rating,comment} of data.slice(0,limit)) {
+      const card = document.createElement("article");
+      const score = document.createElement("span");
+      score.className = "review-stars";
+      score.setAttribute("role","img");
+      score.setAttribute("aria-label",rating+" out of 5 stars");
+      score.textContent = "★".repeat(rating)+"☆".repeat(5-rating);
+      const words = document.createElement("blockquote");
+      words.textContent = comment;
+      const label = document.createElement("small");
+      label.textContent = "Verified order";
+      card.append(score, words, label);
+      list.append(card);
+    }
+    more.hidden = data.length <= limit;
+  }
+  more.onclick = () => { limit += 6; display(); };
+  async function refresh() {
+    if (busy || document.hidden || Date.now()-lastFetch<15000) return;
+    busy = true;
+    lastFetch = Date.now();
+    try {
+      const url = new URL(window.bakery.endpoint);
+      url.searchParams.set("view","reviews");
+      const res = await fetch(url,{cache:"no-store",credentials:"omit",signal:AbortSignal.timeout(20000)});
+      const body = await res.json();
+      if (!res.ok || !Array.isArray(body.reviews)) throw Error();
+      data = body.reviews.filter(r=>r && typeof r.comment==="string" && Number.isInteger(r.rating) && r.rating>=1 && r.rating<=5);
+      display();
+    } catch {
+      list.replaceChildren();
+      more.hidden = true;
+      summary.textContent = "Reviews are temporarily unavailable. Please try again shortly.";
+    } finally {busy = false;}
+  }
+  new IntersectionObserver(([entry])=>{
+    watching = entry.isIntersecting;
+    if (watching) refresh();
+  },{rootMargin:"500px"}).observe(section);
+  document.addEventListener("visibilitychange",()=>{if(watching)refresh();});
+  setInterval(()=>{if(watching)refresh();},60000);
+})();
