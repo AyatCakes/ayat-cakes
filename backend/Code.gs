@@ -351,7 +351,7 @@ function feedbackRequest(p) {
     const previous = sheet.getRange("B:B").createTextFinder(id).matchEntireCell(true).findNext();
     if (previous) return previous.offset(0,3).getValue() === p.key ? json({received:true}) : denied();
     const text = p.comments.trim();
-    sheet.appendRow([new Date(),id,Number(p.rating),/^[=+@-]/.test(text)?"'"+text:text,p.key]);
+    sheet.appendRow([new Date(),id,Number(p.rating),/^[=+@-]/.test(text)?"'"+text:text,p.key,"Pending",p.publish==="yes"?"Yes":"Private"]);
     SpreadsheetApp.flush();
     return json({received:true});
   } finally {lock.releaseLock();}
@@ -396,4 +396,66 @@ function notifyOrderStatus(e) {
       log.appendRow([new Date(),id,"Status: "+status,result]);
     }
   } finally {lock.releaseLock();}
+}
+
+
+// Staff use F to publish or withdraw. G records the customer's choice.
+// Existing feedback stays private until separate permission is recorded.
+function setupReviews() {
+  const book = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty("BOOK"));
+  const sheet = feedbackSheet(book);
+  const headers = sheet.getRange("F1:G1");
+  const labels = ["Approval", "Customer permission"];
+  if (headers.getValues()[0].some((v,i)=>v && v!==labels[i])) throw Error("Feedback columns F/G are already used");
+  headers.setValues([labels]);
+  const choices = [["Pending","Approved","Hidden"],["Yes","Private","Permission confirmed"]];
+  choices.forEach((items,i)=>{
+    sheet.getRange(2,6+i,sheet.getMaxRows()-1,1).setDataValidation(
+      SpreadsheetApp.newDataValidation().requireValueInList(items,true).setAllowInvalid(false).build());
+  });
+  sheet.getRange("F1").setNote("Read the entire comment before approval. Check for names, addresses and sensitive details. Choose Hidden to withdraw.");
+  sheet.getRange("G1").setNote("Yes means consent was given on the form. Use Permission confirmed only if the customer separately granted permission.");
+  sheet.setColumnWidth(6,140);
+  sheet.setColumnWidth(7,215);
+  sheet.setColumnWidth(2,240);
+  sheet.hideColumns(5);
+  const count = sheet.getLastRow()-1;
+  if (count>0) {
+    const range = sheet.getRange(2,6,count,2);
+    range.setValues(range.getValues().map(([approval,consent])=>[approval||"Pending",consent||"Private"]));
+  }
+  console.log("Feedback approval ready. Existing feedback rows: "+count);
+}
+
+function publicReviews(feedback,orders) {
+  const valid = new Set(orders.filter(([id,,status]) =>
+    /^AYAT-\d{8}-\d+-[a-f0-9]{6}$/.test(id) && STATES.includes(status) && status!=="Cancelled"
+  ).map(row=>row[0]));
+  const result = [];
+  for (const [,id,rating,comment,,approval,consent] of feedback.slice().reverse()) {
+    if (approval!=="Approved" || !["Yes","Permission confirmed"].includes(consent) || !valid.has(id)) continue;
+    if (!Number.isInteger(rating) || rating<1 || rating>5 || typeof comment!=="string") continue;
+    const text = comment.trim();
+    if (!text || text.length>1500 || /@|AYAT-\d|https?:\/\/|www\.|(?:\d[\s()+.-]*){7}|\bQA TEST\b/i.test(text)) continue;
+    result.push({rating,comment:text});
+    valid.delete(id);
+  }
+  return result;
+}
+
+function doGet(e) {
+  if (!e || !e.parameter || e.parameter.view!=="reviews") return json({error:"invalid"});
+  try {
+    const book = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty("BOOK"));
+    const feedback = book.getSheetByName("Feedback");
+    const orders = book.getSheetByName("Orders");
+    const read = (sheet,col,width) => {
+      const count = sheet.getLastRow()-1;
+      return count>0 ? sheet.getRange(2,col,count,width).getValues() : [];
+    };
+    return json({reviews:publicReviews(read(feedback,1,7),read(orders,2,3))});
+  } catch (err) {
+    console.error("Review feed unavailable");
+    return json({error:"unavailable"});
+  }
 }
